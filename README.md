@@ -16,7 +16,7 @@ Inspect saved OpenMC results beside a trained spatial surrogate, including their
 <details>
 <summary>Recorded observatory overview</summary>
 
-![Current FluxAtlas observatory showing retained archive case test-120](media/observatory-current.png)
+![Recorded FluxAtlas observatory showing retained archive case test-120](media/observatory-current.png)
 
 [Capture provenance](media/observatory-current.md) · Retained independent reference, educational synthetic data; no new OpenMC execution.
 
@@ -47,6 +47,26 @@ new model query or reference run succeeds. Static replay produces neither.
 The plotted field is volume-mean scalar flux per source particle, not dose;
 geometry uses synthetic materials.
 
+## Which interval covered the whole field?
+
+Use **Total** for the summed map. The two-group error keeps all 960
+values separate, so opposing group errors cannot cancel. On `test-120`
+the sum-map error is **6.67%**, compared with **5.56%** across both
+groups and **21.66%** in Slow. Select **Slow** or **Fast** to inspect a
+single group and its 480 cells. **Inspect cell** supports arrow keys.
+**Next interval miss** moves to an exception in the selected view.
+
+| Archived split | Cells inside | Entire fields inside | Mean half-width / mean reference |
+|---|---:|---:|---:|
+| Held out within the calibration family | 23,040 / 23,040 | 24 / 24 | 1.95 |
+| Outside calibration | 11,136 / 11,520 | 4 / 12 | 1.36 |
+
+A field counts as inside only if **every** cell in **both** groups
+lies inside. The broad intervals matter when interpreting 24/24.
+Outside calibration, 96.67% cell inclusion coexists with eight missed
+fields. Those probes carry no coverage guarantee.
+[Reproduce the archived counts](docs/reproducibility.md#replay-the-retained-calibration).
+
 ## Query the retained weights and compare saved fields
 
 Install from a complete checkout with `python3 -m pip install .`, or install a built wheel with
@@ -55,6 +75,7 @@ Then run the following commands from any directory:
 
 ```bash
 fluxatlas --version
+fluxatlas audit --output archived-study.json
 fluxatlas predict --output my-prediction.npz
 fluxatlas compare --prediction my-prediction.npz \
   --example-reference \

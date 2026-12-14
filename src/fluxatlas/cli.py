@@ -35,12 +35,15 @@ def read_experiment(path):
 def main():
     parser=argparse.ArgumentParser(prog="fluxatlas",
         description="Inspect saved transport fields and query frozen numeric weights. OpenMC is optional for new references.",
-        epilog="Start without a solver: fluxatlas predict --output prediction.npz\n"
+        epilog="Recheck all archived fields without a solver: fluxatlas audit\n"
+               "Start a new comparison: fluxatlas predict --output prediction.npz\n"
                "Check the default experiment: fluxatlas compare --prediction prediction.npz --example-reference\n"
                "The observatory binds to loopback; no browser opens automatically.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version",action="version",version=f"fluxatlas {__version__}")
     sub=parser.add_subparsers(dest="command",required=True)
+    audit = sub.add_parser("audit", help="Replay all archived cases and calibration from the saved weights")
+    audit.add_argument("--output", type=Path, help="Also save a new JSON report, preserving existing files")
     serve=sub.add_parser("serve",help="Serve saved archive and trained-model queries on loopback",
         description="Open the printed URL yourself. Model queries need no OpenMC; new reference calculations require it. Ctrl-C stops the server.")
     serve.add_argument("--port",type=int,default=8765,help="Loopback port (default: 8765; 0 chooses an available port)")
@@ -68,6 +71,14 @@ def main():
     validate.add_argument("--output",type=Path,default=Path("benchmarks/physics"));validate.add_argument("--cache",type=Path,default=Path(".cache/fluxatlas"))
     args=parser.parse_args()
     try:
+        if args.command == "audit":
+            from .audit import audit_archive
+            from .artifacts import save_comparison
+            result = audit_archive(project_root())
+            if args.output:
+                save_comparison(args.output, result)
+            print(json.dumps(result, allow_nan=False, indent=2))
+            return
         if args.command=="serve":
             if not 0 <= args.port <= 65535:
                 raise ValueError("port must be in 0..65535 (0 selects an available loopback port)")

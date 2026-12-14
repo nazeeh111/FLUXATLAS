@@ -6,10 +6,6 @@ Physical-space fields, never logarithmic noisy labels, define the POD targets.
 """
 import warnings
 import numpy as np
-from sklearn.decomposition import PCA
-from sklearn.kernel_ridge import KernelRidge
-from sklearn.neural_network import MLPRegressor
-from sklearn.exceptions import ConvergenceWarning
 from .ballistic import ballistic_field
 
 
@@ -20,6 +16,11 @@ class FieldSurrogate:
         self.hybrid = hybrid
 
     def fit(self, x, y, low_x=None, low_y=None):
+        from sklearn.decomposition import PCA
+        from sklearn.kernel_ridge import KernelRidge
+        from sklearn.neural_network import MLPRegressor
+        from sklearn.exceptions import ConvergenceWarning
+
         self.use_ballistic = self.hybrid and y.shape[1] == 960
         if self.use_ballistic:
             y = y - ballistic_field(x)
@@ -82,6 +83,9 @@ class FieldSurrogate:
 
 class PODRidge:
     def fit(self, x, y):
+        from sklearn.decomposition import PCA
+        from sklearn.kernel_ridge import KernelRidge
+
         self.scale = np.maximum(y.mean(axis=0), y.max() * .01)
         self.pca = PCA(n_components=min(18, len(y)-1), svd_solver="full").fit(y / self.scale)
         self.regressor = KernelRidge(alpha=.04, kernel="rbf", gamma=1.5).fit(x, self.pca.transform(y / self.scale))
