@@ -149,9 +149,23 @@ function archiveSummary(atlas) {
   const {grid,cases,groups} = atlas;
   if (grid.nx!==24 || grid.ny!==20 || groups?.length!==2 ||
       groups[0].label!=='Slow' || groups[1].label!=='Fast') throw new Error('Unexpected grid or group order.');
+  // The retained study contains 24 held-out cases and 12 shifted cases.
+  // Bind each ID to the split, family and seed from the recorded sampler.
+  if (!Array.isArray(cases) || cases.length !== 36) throw new Error('Expected all 36 archived cases.');
   const sets = {test:[],ood:[]};
+  const remaining = new Map();
+  for (let index=120; index<156; index++) {
+    const split = index < 144 ? 'test' : 'ood';
+    remaining.set(`${split}-${index}`, {split, family:split==='test'?'solid':'window', seed:3000001+107*index});
+  }
   for (const c of cases) {
-    if (!['test','ood'].includes(c.split)) throw new Error('Unknown archive split.');
+    const expected = remaining.get(c?.id);
+    if (!expected) throw new Error('Unknown or repeated archive case ID.');
+    if (c.split!==expected.split || c.family!==expected.family ||
+        c.config?.family!==expected.family || c.seed!==expected.seed) {
+      throw new Error(`Archive identity mismatch for ${c.id}. Restore the original atlas.json.`);
+    }
+    remaining.delete(c.id);
     for (const key of ['reference','prediction','uncertainty','stderr']) {
       const rows=c[key];
       if (!Array.isArray(rows) || rows.length!==2 ||

@@ -186,3 +186,30 @@ test('malformed archive cells and reversed groups cannot produce a summary',()=>
   const b=archive();b.groups.reverse();
   assert.throws(()=>harness(b),/group order/);
 });
+
+test('only the complete held-out and shifted cohorts can produce a study summary',()=>{
+  const valid=archive();
+  const h=harness(valid);
+  function summarize(a) {
+    h.context.candidate=a;
+    return h.run('archiveSummary(candidate)');
+  }
+  for (const change of [
+    a=>{[a.cases[0].split,a.cases[33].split]=[a.cases[33].split,a.cases[0].split];},
+    a=>{a.cases[33]=a.cases[24];},
+    a=>{a.cases.length=24;},
+    a=>{a.cases.splice(0,24);},
+    a=>{a.cases[24].config.family='solid';},
+    a=>{a.cases[27].family='solid';},
+    a=>{a.cases[2].seed+=1;},
+    a=>{a.cases[1].id='test-011';},
+    a=>{[a.cases[3].id,a.cases[10].id]=[a.cases[10].id,a.cases[3].id];}
+  ]) {
+    const candidate=structuredClone(valid);
+    change(candidate);
+    assert.throws(()=>summarize(candidate),/archive identity|archived cases|archive case ID/i);
+  }
+  const reordered=structuredClone(valid);
+  reordered.cases.reverse();
+  assert.equal(summarize(reordered),summarize(valid));
+});
