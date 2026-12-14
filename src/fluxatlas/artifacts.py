@@ -191,15 +191,15 @@ def load_reference(path):
     return _field(arrays["mean"], "mean"), _field(arrays["stderr"], "stderr"), metadata
 
 
-def _relative_norm(error, reference):
+def _relative_norm(error, reference, *, order=None):
     numerator_scale = float(np.max(np.abs(error)))
     denominator_scale = float(np.max(np.abs(reference)))
     if denominator_scale == 0:
         return None
     if numerator_scale == 0:
         return 0.
-    numerator = float(np.linalg.norm(error / numerator_scale))
-    denominator = float(np.linalg.norm(reference / denominator_scale))
+    numerator = float(np.linalg.norm((error / numerator_scale).ravel(), ord=order))
+    denominator = float(np.linalg.norm((reference / denominator_scale).ravel(), ord=order))
     nm, ne = math.frexp(numerator_scale)
     dm, de = math.frexp(denominator_scale)
     try:
@@ -209,15 +209,29 @@ def _relative_norm(error, reference):
     return value if math.isfinite(value) and value > 0 else None
 
 
+def _interval_counts(inside, width, reference):
+    return {
+        "cells": inside.size,
+        "cells_inside": int(inside.sum()),
+        "misses": int((~inside).sum()),
+        "mean_halfwidth_over_mean_reference": _relative_norm(width, reference, order=1),
+    }
+
+
 def compare_fields(prediction_path, reference_path):
     prediction, halfwidth, predicted = load_prediction(prediction_path)
     reference, stderr, observed = load_reference(reference_path)
     if predicted["config"] != observed["config"]:
         raise ValueError("Prediction and reference configurations differ")
     error = prediction - reference
-    resolved = reference > 3 * stderr
+    with np.errstate(over="ignore"):
+        resolved = reference > 3 * stderr
     covered = np.abs(error) <= halfwidth
     relative = _relative_norm(error, reference)
+    # Compare the *summed map* separately from the two-channel field.
+    # Normalize the sums independently to avoid overflow at extreme scales.
+    scale = max(float(reference.max()), float(abs(error).max())) or 1.0
+    sum_relative = _relative_norm((error/scale).sum(axis=0), (reference/scale).sum(axis=0))
     result = {
         "schema_version": 1, "kind": "saved_field_comparison", "units": UNITS,
         "config": predicted["config"], "model_sha256": predicted["model_sha256"],
@@ -227,6 +241,10 @@ def compare_fields(prediction_path, reference_path):
         "reference_grid_contract": observed["grid_contract"],
         "out_of_domain": predicted["out_of_domain"],
         "relative_l2": relative,
+        "sum_map_relative_l2": sum_relative,
+        "interval_counts": _interval_counts(covered, halfwidth, reference),
+        "interval_counts_by_group": {name: _interval_counts(covered[i], halfwidth[i], reference[i])
+                                     for i, name in enumerate(("slow", "fast"))},
         "relative_l2_note": None if relative is not None else "Reference norm is zero or the ratio is not representable.",
         "group_relative_l2": {group: _relative_norm(error[i], reference[i])
                               for i, group in enumerate(("slow", "fast"))},

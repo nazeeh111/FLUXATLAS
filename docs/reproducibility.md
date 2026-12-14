@@ -107,3 +107,43 @@ arbitrary external file's claimed solver origin.
 Continuous-energy neutron/photon cases require suitable evaluated cross sections under their own licenses. This release intentionally makes no such result. A defensible extension must document the library/version, material compositions, source spectrum, temperatures, energy/mesh convergence and normalization, then independently compare to the synthetic benchmark and rerun training/calibration for the new domain. CAD/DAGMC requires separate validated geometry preparation. Neither feature is silently activated by the existing interface.
 
 Dose-rate output also requires source strength, irradiation convention, validated conversion and a separate quantity definition. Do not multiply an arbitrary synthetic tally by a dose coefficient and present it as a validated safety quantity.
+
+## Replay the retained calibration
+
+```sh
+fluxatlas audit --output archived-study.json
+```
+
+Use a fresh destination or omit `--output` for JSON on standard output.
+This command reads the installed study, with no transport runs, network
+requests or training. It checks six SHA-256 identities, compares the
+96 training inputs with the saved model, recomputes all 24 reserved
+scores, and checks 36 held-out and shifted cases against the archived
+means, reference standard errors, predictions and interval widths.
+Array comparisons allow `rtol=1e-9` and `atol=1e-13` for floating-point
+differences. A changed source or failed check exits 2 before saving.
+Restore the retained distribution to replay it. Use `compare` for
+a separately generated field.
+
+A calibration score is the largest absolute difference divided by
+its local scale across a complete 960-value field. With 24 calibration
+fields and target 0.90 the selected one-based rank is
+`ceil((24 + 1) × 0.90) = 23`. The recorded multiplier is about 16.0633.
+See [Angelopoulos and Bates](https://arxiv.org/abs/2107.07511) for the
+split conformal order statistic and [Diquigiovanni et al.](https://arxiv.org/abs/2106.01792)
+for simultaneous bands. Exchangeability concerns whole configurations.
+The many dependent cells within a field do not create additional
+independent validation samples.
+
+`test` and `ood` retain separate denominators. A value exactly on a
+bound counts as inside. The width ratio is the sum of all half-widths
+divided by the sum of all reference values in the split. The target
+quantity is a synthetic, finite-history estimate. Nothing here converts
+a prediction into a dose or a physical safety bound.
+
+For one saved pair, `compare` adds `interval_counts`,
+`interval_counts_by_group` and `sum_map_relative_l2`. A zero reference
+norm makes the relative error undefined (JSON `null`). The original
+`relative_l2` keeps both groups separate. The summed map can hide equal
+and opposing errors. Group standard errors are added conservatively for
+that view because the covariance is unavailable.
