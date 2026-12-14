@@ -19,7 +19,7 @@
     <section id="observatory" aria-labelledby="page-title">
       <div class="section-topline"><span class="eyebrow"><i></i> FIXED-SOURCE NEUTRON TRANSPORT</span><span class="version" id="solver-version">EDUCATIONAL · SYNTHETIC MULTIGROUP DATA</span></div>
       <div class="masthead"><div><h1 id="page-title">Radiation Transport<br><em>Observatory.</em></h1><p>Follow the particles. Inspect the prediction.<br>Measure what the model still has to learn.</p></div><div class="masthead-note"><span class="tiny-label">EXPERIMENT / 001</span><div class="orbit-mark" aria-hidden="true"><span></span><span></span><span></span><i></i></div><span>Independent physics.<br>Learned fields. Visible uncertainty.</span></div></div>
-      <div class="evidence-banner"><span class="status-dot"></span><strong id="evidence-mode">Loading verified experiment archive</strong><span id="evidence-detail">Numerical fields are loaded from the reproducible research dataset.</span></div>
+      <div class="evidence-banner"><span class="status-dot"></span><strong id="evidence-mode">Loading experiment archive</strong><span id="evidence-detail">Numerical fields are loaded from the reproducible research dataset.</span></div>
       <div id="load-error" class="error-box" role="alert" hidden></div>
       <div class="lab-layout">
         <div class="field-workspace">
@@ -30,10 +30,22 @@
             <article class="map-card"><div class="map-caption"><div><span class="map-dot learned"></span><h3>Learned prediction</h3></div><span id="model-label">HYBRID SPATIAL SURROGATE</span></div><canvas id="prediction-map" aria-label="Spatial trained model flux heatmap" role="img"></canvas><div class="map-footer"><span id="prediction-label">Hybrid multi-fidelity spatial surrogate</span><span id="pred-time">—</span></div></article>
           </div>
           <div class="shared-legend"><span id="legend-low">0</span><div id="flux-legend" class="color-ramp"></div><span id="legend-high">—</span><small id="scale-note">Shared logarithmic color scale</small></div>
-          <div class="metrics-row"><div><span class="tiny-label">BOTH-GROUP FIELD ERROR</span><strong id="field-error">—</strong><small>‖prediction − reference‖₂ / ‖reference‖₂</small></div><div><span class="tiny-label">CELL INTERVAL COVERAGE</span><strong id="coverage">—</strong><small id="coverage-detail">90% simultaneous field interval · MC target</small></div><div><span class="tiny-label">REFERENCE UNCERTAINTY</span><strong id="reference-noise">—</strong><small>Median group standard error / flux · positive cells</small></div></div>
+          <div class="metrics-row" aria-live="polite">
+            <div><span class="tiny-label" id="error-label">TWO-GROUP FIELD ERROR</span><strong id="field-error">—</strong><small id="error-detail">Relative L₂ on both groups</small></div>
+            <div><span class="tiny-label">CELLS INSIDE INTERVAL</span><strong id="coverage">—</strong><small id="coverage-detail">Waiting for both fields</small></div>
+            <div><span class="tiny-label">MEDIAN REFERENCE SE</span><strong id="reference-noise">—</strong><small>SE / reference on positive cells</small><small id="width-ratio"></small></div>
+          </div>
           <p id="calibration-summary" class="calibration-summary"></p>
           <article class="diagnostics"><div class="diagnostic-head"><div><span class="section-number">02</span><h2>Inspect the difference</h2></div><label class="select-wrap"><select id="diagnostic-view" aria-label="Diagnostic heatmap"><option value="absolute">Absolute field error</option><option value="relative">Error / reference standard error</option><option value="uncertainty">Model interval half-width</option><option value="stderr">OpenMC standard error</option></select></label></div><div class="diagnostic-body"><canvas id="diagnostic-map" aria-label="Error and uncertainty diagnostic heatmap" role="img"></canvas><div class="diagnostic-note"><span class="tiny-label" id="diagnostic-label">MODEL − REFERENCE</span><h3 id="diagnostic-title">A prediction is<br>an experiment, too.</h3><p id="diagnostic-description">Absolute differences share the same flux units as the field. Sparse cells and deep shielding require careful interpretation.</p><div class="mini-scale"><div class="error-ramp"></div><span id="diagnostic-range">—</span></div><p class="mask-note" id="diagnostic-mask-note" hidden></p></div></div></article>
-          <div class="cell-readout" id="cell-readout" aria-live="polite">Move over a field to inspect a mesh cell. Shield boundaries are overlaid in white.</div>
+          <section class="cell-inspector" aria-label="Inspect numerical field values">
+            <div class="cell-controls">
+              <label for="cell-position">Inspect cell</label>
+              <input id="cell-position" type="range" min="0" max="479" step="1" value="0" disabled aria-describedby="cell-help">
+              <button type="button" id="next-miss" disabled>Next interval miss</button>
+            </div>
+            <output class="cell-readout" id="cell-readout" for="cell-position">Load a comparison to inspect its cells.</output>
+            <p id="cell-help">Use left and right to step through cells, up and down to change rows. Row 1 is the bottom row. Total adds both groups and their interval half-widths. Summed standard errors (SEs) are conservative because covariance is unavailable. Values are in cm⁻² per source particle.</p>
+          </section>
         </div>
         <aside class="experiment-panel" aria-labelledby="experiment-title">
           <div class="panel-head"><div><span class="section-number">A</span><h2 id="experiment-title">Experiment</h2></div><span class="tiny-label">REPRODUCIBLE</span></div>
